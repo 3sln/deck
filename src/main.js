@@ -84,6 +84,20 @@ function labelOffline(button, saved, project, keep = false) {
   button.setAttribute('aria-label', `${label}${subject}${saved ? '. Remove offline copy' : ''}`);
 }
 
+// A card settles in rather than snapping into place: a short fade, rising a few
+// pixels. Nothing waits on it, and readers who ask for reduced motion get none.
+const cardEntrance = [
+  {opacity: 0, transform: 'translateY(0.375rem)'},
+  {opacity: 1, transform: 'none'},
+];
+const contentEntrance = [{opacity: 0}, {opacity: 1}];
+
+function settle(node, keyframes, duration) {
+  if (typeof node.animate !== 'function') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  return node.animate(keyframes, {duration, easing: 'cubic-bezier(0.2, 0, 0, 1)'});
+}
+
 function status() {
   const node = element('p', 'deck-status');
   node.setAttribute('role', 'status');
@@ -451,6 +465,7 @@ export async function renderDeck({
   let searchProgress;
   let retryingSearch = false;
   let detailRevision = 0;
+  let entrance;
   let navigationRevision = 0;
 
   const instance = {
@@ -1054,6 +1069,11 @@ export async function renderDeck({
     retryCard.hidden = true;
     content.removeAttribute('aria-busy');
     updateOfflineControls();
+    content.getAnimations?.().forEach(animation => animation.cancel());
+    if (cardKey(card) !== cardKey(previous)) {
+      entrance?.cancel();
+      entrance = card ? settle(detailColumn, cardEntrance, 180) : undefined;
+    }
     if (!card) {
       updateList();
       if (focus) ((previous && cardButtons.get(cardKey(previous))) || search).focus();
@@ -1084,6 +1104,7 @@ export async function renderDeck({
       const isPrimaryDevDeck = dev && (legacyCards || (deck.dev && deck.id === primaryDeckId));
       const body = prepareCardContent(loaded, deckBase, isPrimaryDevDeck ? devBase : undefined);
       content.replaceChildren(body);
+      if (entrance?.playState !== 'running') settle(content, contentEntrance, 150);
       highlight(content);
       detailTitle.textContent = loaded.title;
       detailStatus.textContent = '';
