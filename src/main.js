@@ -311,7 +311,8 @@ export async function renderDeck({
   retryCard.hidden = true;
   const detailOfflineStatus = status();
   const content = element('section', 'deck-content');
-  detail.append(
+  const detailColumn = element('div', 'deck-detail-column');
+  detailColumn.append(
     detailTools,
     detailContext,
     detailTitle,
@@ -320,6 +321,7 @@ export async function renderDeck({
     detailOfflineStatus,
     content,
   );
+  detail.append(detailColumn);
 
   workspace.append(sidebar, detail);
   view.append(workspace);

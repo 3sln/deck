@@ -20,9 +20,9 @@ function rule(selector, condition) {
 test('prose breaks anywhere, but a table column is never narrower than its longest word', () => {
   expect(rule('.deck-viewer .deck-content').overflowWrap).toBe('anywhere');
   expect(rule('.deck-viewer .deck-content :is(th, td)').overflowWrap).toBe('break-word');
-  expect(rule('.deck-viewer .deck-content :is(th, td):first-child > code:only-child').whiteSpace).toBe(
-    'nowrap',
-  );
+  expect(
+    rule('.deck-viewer .deck-content :is(th, td):first-child > code:only-child').whiteSpace,
+  ).toBe('nowrap');
 });
 
 test('a table stays scrollable when it cannot fit', () => {
@@ -30,4 +30,16 @@ test('a table stays scrollable when it cannot fit', () => {
   expect(table.display).toBe('block');
   expect(table.overflowX).toBe('auto');
   expect(table.maxWidth).toBe('100%');
+});
+
+test('beside the sidebar, the reading pane runs to the far edge and centres its column', () => {
+  const wide = '(width > 49rem)';
+  const workspace = rule('.deck-viewer .deck-workspace.has-selection', wide);
+  expect(workspace.maxWidth).toBe('none');
+  expect(workspace.padding).toMatch(/^0(px)? 0(px)? 0(px)? /);
+  const panes = rule('.deck-viewer .has-selection > :is(.deck-sidebar, .deck-detail)', wide);
+  expect(panes.overflowY).toBe('auto');
+  const column = rule('.deck-viewer .has-selection .deck-detail-column', wide);
+  expect(column.getPropertyValue('margin-inline')).toBe('auto');
+  expect(column.maxWidth).toBe(rule('.deck-viewer .deck-content').maxWidth);
 });
