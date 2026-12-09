@@ -881,11 +881,25 @@ export const viewerStyles = `
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  width: max-content;
 }
 
+/*
+ * Prose may break anywhere so a long URL cannot widen the page, but in a table
+ * that makes every column's minimum width a single character, and the table
+ * squeezes its short key columns mid-word to widen the longest one. A cell
+ * breaks between words instead, so a column is never narrower than its longest
+ * word, and a key cell (the first in its row) holding one code token keeps it on
+ * one line.
+ */
 .deck-viewer .deck-content :is(th, td) {
   border: 1px solid var(--deck-border);
+  overflow-wrap: break-word;
   padding: 0.4em 0.65em;
+}
+
+.deck-viewer .deck-content :is(th, td):first-child > code:only-child {
+  white-space: nowrap;
 }
 
 .deck-viewer .deck-content th {
