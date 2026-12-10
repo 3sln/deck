@@ -224,3 +224,44 @@ test('a failed index in a composition preserves search in the other deck', async
     dispose();
   }
 });
+
+test('a card settles in when it opens or changes, unless motion is reduced', async () => {
+  const first = await fixture('First', index => Response.json(index));
+  const second = await fixture('Second', index => Response.json(index));
+  const {prototype} = window.HTMLElement;
+  const matchMedia = window.matchMedia;
+  const calls = [];
+  let reduce = false;
+  prototype.animate = function (keyframes, options) {
+    calls.push({node: this, keyframes, options});
+    return {playState: 'running', cancel() {}};
+  };
+  window.matchMedia = query => ({matches: reduce && query.includes('reduce')});
+  const {target, dispose} = await mount(composeDecks([first, second]));
+  try {
+    const card = title =>
+      [...target.querySelectorAll('.deck-card')].find(node => node.textContent.includes(title));
+    card('First card').click();
+    await Bun.sleep(0);
+    const column = target.querySelector('.deck-detail-column');
+    expect(calls.map(call => call.node)).toEqual([column]);
+    expect(calls[0].keyframes[0].opacity).toBe(0);
+    expect(calls[0].options.duration).toBeLessThanOrEqual(200);
+    expect(column.querySelector('.deck-content').textContent).toContain('Configuration guide');
+
+    card('Second card').click();
+    await Bun.sleep(0);
+    expect(calls).toHaveLength(2);
+    expect(target.querySelector('.deck-detail h1').textContent).toBe('Second card');
+
+    reduce = true;
+    card('First card').click();
+    await Bun.sleep(0);
+    expect(calls).toHaveLength(2);
+    expect(target.querySelector('.deck-detail h1').textContent).toBe('First card');
+  } finally {
+    delete prototype.animate;
+    window.matchMedia = matchMedia;
+    dispose();
+  }
+});

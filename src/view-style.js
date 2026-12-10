@@ -881,11 +881,25 @@ export const viewerStyles = `
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  width: max-content;
 }
 
+/*
+ * Prose may break anywhere so a long URL cannot widen the page, but in a table
+ * that makes every column's minimum width a single character, and the table
+ * squeezes its short key columns mid-word to widen the longest one. A cell
+ * breaks between words instead, so a column is never narrower than its longest
+ * word, and a key cell (the first in its row) holding one code token keeps it on
+ * one line.
+ */
 .deck-viewer .deck-content :is(th, td) {
   border: 1px solid var(--deck-border);
+  overflow-wrap: break-word;
   padding: 0.4em 0.65em;
+}
+
+.deck-viewer .deck-content :is(th, td):first-child > code:only-child {
+  white-space: nowrap;
 }
 
 .deck-viewer .deck-content th {
@@ -918,24 +932,42 @@ export const viewerStyles = `
 
 @container (width > 49rem) {
   .deck-viewer .deck-workspace.has-selection {
+    --deck-pane-start: clamp(1rem, 4cqi, 2.75rem);
+    --deck-pane-sidebar: clamp(16rem, 28cqi, 22rem);
+    --deck-pane-gap: clamp(1.25rem, 3cqi, 2.75rem);
+    --deck-pane-padding: clamp(1.25rem, 3cqi, 3rem);
     block-size: 100dvh;
-    gap: clamp(1.25rem, 3cqi, 2.75rem);
-    grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.15fr);
+    gap: var(--deck-pane-gap);
+    grid-template-columns: var(--deck-pane-sidebar) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    padding-block-end: 0;
-    padding-block-start: clamp(1.75rem, 4cqi, 3.25rem);
+    max-width: none;
+    padding: 0 0 0 var(--deck-pane-start);
   }
 
   .deck-viewer .has-selection > :is(.deck-sidebar, .deck-detail) {
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    padding-block-end: 3.5rem;
+    padding-block: clamp(1.75rem, 4cqi, 3.25rem) 3.5rem;
   }
 
   .deck-viewer .has-selection .deck-detail {
     border-inline-start: 1px solid var(--deck-border);
-    padding-inline-start: clamp(1.25rem, 3cqi, 3rem);
+    padding-inline: var(--deck-pane-padding);
+  }
+
+  .deck-viewer .has-selection .deck-detail-column {
+    margin-inline: auto;
+    max-width: 74ch;
+  }
+
+  /* A wide table may extend past the prose measure, up to the pane's far edge. */
+  .deck-viewer .has-selection .deck-content table {
+    --deck-pane-width: calc(
+      100cqi - var(--deck-pane-start) - var(--deck-pane-sidebar) - var(--deck-pane-gap) - 1px -
+        2 * var(--deck-pane-padding)
+    );
+    max-width: calc((100% + var(--deck-pane-width)) / 2);
   }
 }
 `;
